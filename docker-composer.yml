@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: blockvote
+      POSTGRES_USER: blockvote_user
+      POSTGRES_PASSWORD: secure_password_123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - blockvote_network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - blockvote_network
+
+  ganache:
+    image: trufflesuite/ganache:latest
+    ports:
+      - "8545:8545"
+    command: ["--chain.chainId", "1337", "--wallet.totalAccounts", "10", "--wallet.defaultBalance", "1000"]
+    networks:
+      - blockvote_network
+
+  backend:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://blockvote_user:secure_password_123@postgres:5432/blockvote
+      REDIS_URL: redis://redis:6379
+      BLOCKCHAIN_RPC: http://ganache:8545
+    depends_on:
+      - postgres
+      - redis
+      - ganache
+    networks:
+      - blockvote_network
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    networks:
+      - blockvote_network
+
+volumes:
+  postgres_data:
+
+networks:
+  blockvote_network:
+    driver: bridge

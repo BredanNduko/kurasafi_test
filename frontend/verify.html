@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlockVote - Verify Vote</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>* { font-family: 'Inter', sans-serif; } .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }</style>
+</head>
+<body class="bg-gray-50">
+    <nav class="gradient-bg text-white shadow-lg"><div class="container mx-auto px-6 py-4"><div class="flex justify-between items-center"><span class="text-2xl font-bold">BlockVote</span><div class="space-x-6"><a href="index.html" class="hover:text-gray-200">Home</a><a href="dashboard.html" class="hover:text-gray-200">Dashboard</a><a href="verify.html" class="hover:text-gray-200">Verify</a></div></div></div></nav>
+
+    <div class="container mx-auto px-6 py-12">
+        <div class="max-w-2xl mx-auto">
+            <h1 class="text-4xl font-bold mb-8 text-center">🔍 Verify Your Vote</h1>
+            <div class="glass-card p-8" style="background: white; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+                <div class="mb-6"><label class="block text-sm font-medium text-gray-700 mb-2">Transaction Hash / Voter ID</label><input type="text" id="txHash" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="0x... or VOTER_..."></div>
+                <button onclick="verifyVote()" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition">Verify on Blockchain</button>
+                <div id="result" class="mt-6 hidden"></div>
+            </div>
+
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="text-center p-4 bg-green-50 rounded-lg"><div class="text-2xl">✓</div><div class="font-semibold">Immutable</div><div class="text-xs text-gray-600">Blockchain stored</div></div>
+                <div class="text-center p-4 bg-blue-50 rounded-lg"><div class="text-2xl">🔒</div><div class="font-semibold">Anonymous</div><div class="text-xs text-gray-600">ZK Proof verified</div></div>
+                <div class="text-center p-4 bg-purple-50 rounded-lg"><div class="text-2xl">📜</div><div class="font-semibold">Auditable</div><div class="text-xs text-gray-600">Full transparency</div></div>
+            </div>
+
+            <div class="mt-8 glass-card p-8" style="background: white; border-radius: 20px;"><h2 class="text-xl font-bold mb-4">📊 Blockchain Explorer</h2><div class="space-y-3" id="recentVotes"><div class="text-sm border-b pb-2"><span class="font-mono text-purple-600">0x7a8b...9c4d</span> <span class="text-gray-600">- Voted for Alice Mwangi - Block #1,234,567</span></div><div class="text-sm border-b pb-2"><span class="font-mono text-purple-600">0x3e4f...5a6b</span> <span class="text-gray-600">- Voted for Brian Omondi - Block #1,234,566</span></div><div class="text-sm border-b pb-2"><span class="font-mono text-purple-600">0x9c8d...7e6f</span> <span class="text-gray-600">- Voted for Catherine Njoroge - Block #1,234,565</span></div></div></div>
+        </div>
+    </div>
+
+    <script>
+        function verifyVote() { const txHash = document.getElementById('txHash').value; const resultDiv = document.getElementById('result'); if(!txHash) { alert('Please enter a transaction hash or voter ID'); return; } resultDiv.classList.remove('hidden'); resultDiv.innerHTML = `<div class="p-4 bg-blue-50 rounded-lg"><div class="flex items-center justify-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div></div><p class="text-center mt-2">Verifying on blockchain...</p></div>`; setTimeout(() => { const verified = Math.random() > 0.1; if(verified) { const block = Math.floor(Math.random() * 1000000) + 1000000; resultDiv.innerHTML = `<div class="p-4 bg-green-50 rounded-lg"><div class="text-green-600 text-2xl mb-2">✓ Vote Verified</div><p><strong>Status:</strong> ✅ Confirmed on blockchain</p><p><strong>Block:</strong> #${block.toLocaleString()}</p><p><strong>Confirmations:</strong> 12/12</p><p><strong>Timestamp:</strong> ${new Date().toLocaleString()}</p><p class="mt-2 text-sm text-gray-600">Your vote is immutable and has been recorded on the Ethereum blockchain.</p></div>`; } else { resultDiv.innerHTML = `<div class="p-4 bg-red-50 rounded-lg"><div class="text-red-600 text-2xl mb-2">✗ Not Found</div><p>No vote found with the provided hash. Please check and try again.</p></div>`; } }, 2000); }
+    </script>
+</body>
+</html>

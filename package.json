@@ -1,0 +1,33 @@
+{
+  "name": "blockvote",
+  "version": "1.0.0",
+  "description": "Transparent Blockchain Voting System with Biometric Authentication",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "compile": "hardhat compile",
+    "deploy": "hardhat run scripts/deploy.js --network localhost",
+    "seed": "node scripts/seed.js",
+    "docker:up": "docker-compose up",
+    "docker:down": "docker-compose down"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "express-validator": "^7.0.1",
+    "web3": "^4.1.1",
+    "dotenv": "^16.3.1",
+    "canvas": "^2.11.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "hardhat": "^2.18.2",
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0"
+  },
+  "keywords": ["blockchain", "voting", "election", "web3", "biometric"],
+  "author": "BlockVote Team",
+  "license": "MIT"
+}
