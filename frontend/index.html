@@ -1,533 +1,152 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BlockVote - Transparent Blockchain Voting System</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kura Safi</title>
+    <meta name="description" content="A ballot box where changing one old vote is easy to spot. Try to cheat it." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23680a17'/><path d='M7 15h18v10H7zM12 15l2-9 7 2-2 7' fill='none' stroke='white' stroke-width='2.500'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
     <style>
-        * { font-family: 'Inter', sans-serif; }
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-        }
-        .animate-pulse-slow {
-            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-        @keyframes slideIn {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .slide-in {
-            animation: slideIn 0.5s ease-out;
-        }
-        .vote-card:hover {
-            transform: translateY(-5px);
-            transition: all 0.3s ease;
-        }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+      .card { display: grid; gap: 1rem; }
+      fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+      legend { font-weight: 600; padding: 0; margin-bottom: 0.375rem; }
+      .choice { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0 1rem; border: 1px solid #8a8f97; border-radius: 0.5rem; font-weight: 500; cursor: pointer; }
+      .choice:has(:checked) { border-color: var(--blood); box-shadow: inset 0 0 0 1px var(--blood); }
+      .choice input { width: 1.125rem; min-height: 1.125rem; accent-color: var(--blood); }
+      .codeline { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+      .count { display: grid; gap: 0.25rem; }
+      .count div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+      .count i { display: block; height: 0.625rem; background: var(--ink); border-radius: 0.2rem; min-width: 2px; transition: width 0.3s; }
+      .verdict { padding: 0.875rem 1rem; border-radius: 0.5rem; background: #e6e8ea; }
+      .verdict.good { background: #dcebe0; color: #143d24; } .verdict.bad { background: #f6e1e3; color: var(--blood-deep); }
+      ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.125rem; }
+      li { position: relative; display: grid; gap: 0.375rem; padding: 0.875rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: #fff; }
+      li + li::before { content: ""; position: absolute; left: 2rem; bottom: 100%; height: 1.125rem; border-left: 3px solid var(--ink); }
+      li.broken { border-color: var(--blood); background: #fdf5f6; } li.broken::before, li.after::before { border-left: 3px dashed var(--blood); }
+      li header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; }
+      li code { font: 0.8125rem/1.5 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+      li select { width: auto; min-height: 2.75rem; }
+      @media (max-width: 52rem) { .two { grid-template-columns: 1fr; } }
     </style>
-</head>
-<body class="bg-gray-50">
+  </head>
+  <body>
+    <main class="page">
+      <div class="intro">
+        <h1>Kura Safi</h1>
+        <p>A ballot box for a class or a club. Each vote is sealed with the fingerprint of the one before it, so an old vote can’t be changed without breaking the chain. Vote, then try to cheat.</p>
+        <p>This is a demonstration, not a system for public elections. The box is kept in your browser only. <a href="https://github.com/BredanNduko/kurasafi_test">See the code</a></p>
+      </div>
+      <div class="two">
+        <form class="card">
+          <h2>Class representative</h2>
+          <fieldset class="choices"><legend>Your choice</legend></fieldset>
+          <label>Your voter code
+            <span class="codeline"><input class="code" autocomplete="off" autocapitalize="characters" required minlength="4" maxlength="20" /><button type="button" class="quiet new">New code</button></span>
+          </label>
+          <button>Vote</button>
+          <p class="note verdict" hidden role="status"></p>
+        </form>
+        <section class="card">
+          <h2>Count</h2>
+          <div class="counts"></div>
+          <p class="verdict check" role="status"></p>
+          <div class="row"><button type="button" class="verify">Check the box</button><button type="button" class="quiet reset">Start over</button></div>
+        </section>
+      </div>
+      <section class="card">
+        <h2>Inside the box</h2>
+        <p style="color: var(--soft); max-width: 42rem">Newest first. Change any vote with its menu, the way a dishonest official might, then check the box.</p>
+        <ol></ol>
+      </section>
+    </main>
+    <script type="module">
+      import { addVote, firstBroken, tally } from "./chain.js";
+      const $ = (selector) => document.querySelector(selector);
+      const KEY = "kura-safi.v1";
+      const CANDIDATES = ["Alice Mwangi", "Brian Omondi", "Catherine Njoroge"];
+      let box, broken = 0;
 
-    <!-- Navigation -->
-    <nav class="gradient-bg text-white shadow-lg">
-        <div class="container mx-auto px-6 py-4">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center space-x-2">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                    </svg>
-                    <span class="text-2xl font-bold">BlockVote</span>
-                </div>
-                <div class="hidden md:flex space-x-6">
-                    <a href="#" class="hover:text-gray-200 transition">Dashboard</a>
-                    <a href="#" class="hover:text-gray-200 transition">Elections</a>
-                    <a href="#" class="hover:text-gray-200 transition">Verify</a>
-                    <a href="#" class="hover:text-gray-200 transition">Audit</a>
-                </div>
-                <button onclick="connectWallet()" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-100 transition">
-                    Connect Wallet
-                </button>
-            </div>
-        </div>
-    </nav>
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(box)); } catch {} };
+      const make = (tag, properties = {}, ...children) => { const node = Object.assign(document.createElement(tag), properties); node.append(...children); return node; };
+      const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
 
-    <!-- Hero Section -->
-    <div class="gradient-bg text-white py-20">
-        <div class="container mx-auto px-6 text-center">
-            <h1 class="text-5xl md:text-6xl font-bold mb-6 slide-in">
-                Transparent. Secure. <span class="underline">Immutable.</span>
-            </h1>
-            <p class="text-xl md:text-2xl mb-8 opacity-90">
-                Blockchain-powered voting system with biometric authentication
-            </p>
-            <div class="flex justify-center space-x-4">
-                <button onclick="showRegistration()" class="bg-white text-purple-600 px-8 py-3 rounded-full font-semibold text-lg hover:shadow-xl transition">
-                    Register to Vote
-                </button>
-                <button onclick="showLiveResults()" class="border-2 border-white px-8 py-3 rounded-full font-semibold text-lg hover:bg-white hover:text-purple-600 transition">
-                    View Live Results
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="container mx-auto px-6 py-12">
-        
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-            <div class="glass-card p-6 text-center">
-                <div class="text-4xl font-bold text-purple-600" id="totalVoters">0</div>
-                <div class="text-gray-600 mt-2">Registered Voters</div>
-                <div class="text-xs text-green-600 mt-2">✓ Verified on-chain</div>
-            </div>
-            <div class="glass-card p-6 text-center">
-                <div class="text-4xl font-bold text-purple-600" id="votedCount">0</div>
-                <div class="text-gray-600 mt-2">Votes Cast</div>
-                <div class="text-xs text-green-600 mt-2">✓ Tamper-proof</div>
-            </div>
-            <div class="glass-card p-6 text-center">
-                <div class="text-4xl font-bold text-purple-600" id="turnout">0%</div>
-                <div class="text-gray-600 mt-2">Voter Turnout</div>
-                <div class="text-xs text-blue-600 mt-2">Live tracking</div>
-            </div>
-            <div class="glass-card p-6 text-center">
-                <div class="text-4xl font-bold text-purple-600" id="blockHeight">0</div>
-                <div class="text-gray-600 mt-2">Blockchain Height</div>
-                <div class="text-xs text-blue-600 mt-2">✓ Immutable</div>
-            </div>
-        </div>
-
-        <!-- QR Code Registration Section -->
-        <div id="registrationSection" class="glass-card p-8 mb-12 hidden slide-in">
-            <h2 class="text-3xl font-bold mb-6 text-center">🔐 Voter Registration</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div class="text-center">
-                    <div id="qrcode" class="flex justify-center mb-4"></div>
-                    <p class="text-gray-600">Scan QR code to begin registration</p>
-                    <button onclick="generateNewQR()" class="mt-4 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
-                        Generate New QR
-                    </button>
-                </div>
-                <div>
-                    <h3 class="text-xl font-semibold mb-4">Registration Steps:</h3>
-                    <ol class="space-y-3">
-                        <li class="flex items-center space-x-3">
-                            <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center">1</span>
-                            <span>Scan QR code with mobile device</span>
-                        </li>
-                        <li class="flex items-center space-x-3">
-                            <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center">2</span>
-                            <span>Face authentication via Webcam</span>
-                        </li>
-                        <li class="flex items-center space-x-3">
-                            <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center">3</span>
-                            <span>Fingerprint verification (mobile)</span>
-                        </li>
-                        <li class="flex items-center space-x-3">
-                            <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center">4</span>
-                            <span>Receive Soulbound Voter NFT</span>
-                        </li>
-                        <li class="flex items-center space-x-3">
-                            <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center">5</span>
-                            <span>Ready to vote at any time period</span>
-                        </li>
-                    </ol>
-                    <div class="mt-6 p-4 bg-green-50 rounded-lg">
-                        <p class="text-sm text-green-800">✓ Biometric data encrypted off-chain</p>
-                        <p class="text-sm text-green-800 mt-1">✓ Voter hash stored on blockchain</p>
-                        <p class="text-sm text-green-800 mt-1">✓ Zero-knowledge proofs ready</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Voting Interface -->
-        <div id="votingSection" class="glass-card p-8 mb-12">
-            <h2 class="text-3xl font-bold mb-6 text-center">🗳️ Active Election: Presidential 2024</h2>
-            
-            <!-- Election Timer -->
-            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg p-4 mb-8 text-white text-center">
-                <div class="text-sm opacity-90">Voting Period</div>
-                <div class="text-2xl font-mono font-bold" id="timer">Loading...</div>
-                <div class="text-xs mt-2">Time-locked on blockchain</div>
-            </div>
-
-            <!-- Candidates Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="candidatesGrid">
-                <!-- Candidate 1 -->
-                <div class="vote-card bg-white rounded-xl p-6 shadow-lg cursor-pointer border-2 border-transparent hover:border-purple-500 transition" onclick="castVote(1)">
-                    <div class="text-center">
-                        <div class="w-24 h-24 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-3xl font-bold">
-                            AM
-                        </div>
-                        <h3 class="text-xl font-bold">Alice Mwangi</h3>
-                        <p class="text-gray-600 text-sm">Progressive Party</p>
-                        <div class="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div class="h-full bg-green-500 rounded-full" style="width: 0%" id="vote1Bar"></div>
-                        </div>
-                        <div class="mt-2 text-2xl font-bold" id="vote1Count">0</div>
-                        <div class="text-xs text-gray-500">votes</div>
-                    </div>
-                </div>
-
-                <!-- Candidate 2 -->
-                <div class="vote-card bg-white rounded-xl p-6 shadow-lg cursor-pointer border-2 border-transparent hover:border-purple-500 transition" onclick="castVote(2)">
-                    <div class="text-center">
-                        <div class="w-24 h-24 bg-gradient-to-br from-green-400 to-teal-500 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-3xl font-bold">
-                            BO
-                        </div>
-                        <h3 class="text-xl font-bold">Brian Omondi</h3>
-                        <p class="text-gray-600 text-sm">Unity Alliance</p>
-                        <div class="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div class="h-full bg-green-500 rounded-full" style="width: 0%" id="vote2Bar"></div>
-                        </div>
-                        <div class="mt-2 text-2xl font-bold" id="vote2Count">0</div>
-                        <div class="text-xs text-gray-500">votes</div>
-                    </div>
-                </div>
-
-                <!-- Candidate 3 -->
-                <div class="vote-card bg-white rounded-xl p-6 shadow-lg cursor-pointer border-2 border-transparent hover:border-purple-500 transition" onclick="castVote(3)">
-                    <div class="text-center">
-                        <div class="w-24 h-24 bg-gradient-to-br from-orange-400 to-red-500 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-3xl font-bold">
-                            CN
-                        </div>
-                        <h3 class="text-xl font-bold">Catherine Njoroge</h3>
-                        <p class="text-gray-600 text-sm">Reform Movement</p>
-                        <div class="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div class="h-full bg-green-500 rounded-full" style="width: 0%" id="vote3Bar"></div>
-                        </div>
-                        <div class="mt-2 text-2xl font-bold" id="vote3Count">0</div>
-                        <div class="text-xs text-gray-500">votes</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Blockchain Verification -->
-            <div class="mt-8 p-4 bg-gray-100 rounded-lg">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-semibold">🔗 Blockchain Verification</p>
-                        <p class="text-xs text-gray-600 mt-1">Latest vote hash: <span id="latestHash" class="font-mono">0x8f4e2d...a1b2c3</span></p>
-                        <p class="text-xs text-gray-600">Merkle Root: <span id="merkleRoot" class="font-mono">0x3a7b9c...d4e5f6</span></p>
-                    </div>
-                    <button onclick="verifyBlockchain()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
-                        Verify Chain
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Results Dashboard -->
-        <div id="resultsSection" class="glass-card p-8">
-            <h2 class="text-3xl font-bold mb-6 text-center">📊 Live Results Dashboard</h2>
-            <canvas id="resultsChart" height="100"></canvas>
-            <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="text-center p-4 bg-gray-50 rounded-lg">
-                    <div class="text-sm text-gray-600">Winner Projection</div>
-                    <div class="text-xl font-bold text-green-600" id="winner">Calculating...</div>
-                </div>
-                <div class="text-center p-4 bg-gray-50 rounded-lg">
-                    <div class="text-sm text-gray-600">Confidence Level</div>
-                    <div class="text-xl font-bold text-blue-600">99.99%</div>
-                    <div class="text-xs">Blockchain verified</div>
-                </div>
-                <div class="text-center p-4 bg-gray-50 rounded-lg">
-                    <div class="text-sm text-gray-600">Last Block</div>
-                    <div class="text-xl font-mono font-bold" id="lastBlock">#1,234,567</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Audit Trail -->
-        <div class="mt-8 glass-card p-8">
-            <h2 class="text-2xl font-bold mb-4">📜 Transparent Audit Trail</h2>
-            <div class="space-y-2 max-h-64 overflow-y-auto" id="auditLog">
-                <div class="text-sm text-gray-600">System initialized on blockchain</div>
-                <div class="text-sm text-gray-600">Smart contract deployed at 0x742d35Cc6634C0532925a3b844Bc9e7595f0b1f0</div>
-                <div class="text-sm text-gray-600">Election parameters set: 3 candidates, 7-day voting period</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="gradient-bg text-white mt-12 py-8">
-        <div class="container mx-auto px-6 text-center">
-            <p>🔒 Built with zero-knowledge proofs | Immutable on Ethereum | Transparent by design</p>
-            <p class="text-sm opacity-75 mt-2">© 2024 BlockVote - Democratizing Trust Through Blockchain</p>
-        </div>
-    </footer>
-
-    <script>
-        // Mock Blockchain State
-        let blockchainState = {
-            totalVoters: 1247,
-            votesCast: 892,
-            votes: [412, 287, 193],
-            blockHeight: 1234567,
-            auditTrail: []
-        };
-        
-        let walletConnected = false;
-        let currentVoterId = null;
-
-        // Initialize
-        function init() {
-            generateNewQR();
-            updateUI();
-            startTimer();
-            
-            // Chart initialization
-            const ctx = document.getElementById('resultsChart').getContext('2d');
-            window.resultsChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['Alice Mwangi', 'Brian Omondi', 'Catherine Njoroge'],
-                    datasets: [{
-                        label: 'Votes (Blockchain Verified)',
-                        data: blockchainState.votes,
-                        backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981'],
-                        borderColor: ['#7c3aed', '#2563eb', '#059669'],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'top' },
-                        title: { display: true, text: 'Live Election Results' }
-                    },
-                    scales: {
-                        y: { beginAtZero: true, title: { display: true, text: 'Number of Votes' } }
-                    }
-                }
-            });
-
-            // Simulate live updates
-            setInterval(() => {
-                if (Math.random() > 0.7) {
-                    simulateVote();
-                }
-            }, 5000);
+      async function start() {
+        let chain = [];
+        const picks = [0, 1, 0, 2, 1, 0];
+        for (const [i, pick] of picks.entries()) {
+          chain = await addVote(chain, { code: `EXAMPLE${i}`, choice: CANDIDATES[pick], time: new Date(Date.now() - (picks.length - i) * 240000).toISOString() });
         }
+        box = { chain, lastSeen: chain.at(-1).hash };
+        broken = 0;
+        save();
+      }
 
-        async function connectWallet() {
-            if (typeof window.ethereum !== 'undefined') {
-                try {
-                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    walletConnected = true;
-                    currentVoterId = accounts[0];
-                    alert(`✅ Wallet connected: ${accounts[0].substring(0, 10)}...`);
-                    document.querySelector('nav button').innerHTML = 'Connected ✓';
-                } catch (error) {
-                    alert('❌ Failed to connect wallet');
-                }
-            } else {
-                alert('⚠️ Please install MetaMask to connect wallet');
-            }
+      function draw() {
+        const { chain } = box;
+        const counts = tally(chain, CANDIDATES), top = Math.max(1, ...counts.map((c) => c.votes));
+        $(".counts").replaceChildren(...counts.map(({ name, votes }) => {
+          const bar = make("i"); bar.style.width = `${(votes / top) * 100}%`;
+          const row = make("div", { className: "count" }, make("div", {}, make("span", { textContent: name }), make("strong", { textContent: votes })), bar);
+          row.style.marginBottom = "0.75rem";
+          return row;
+        }));
+        $("ol").replaceChildren(...[...chain].reverse().map((block) => {
+          const select = make("select", { ariaLabel: `Vote ${block.number}` }, ...CANDIDATES.map((name) => new Option(name, name, false, name === block.choice)));
+          select.onchange = () => {
+            block.choice = select.value;
+            broken = 0; save(); draw();
+            setVerdict("A vote was changed. Nothing looks wrong yet. Check the box.", "");
+          };
+          const item = make("li", {},
+            make("header", {}, make("strong", { textContent: `Vote ${block.number}` }), make("span", { textContent: new Date(block.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })),
+            select,
+            make("code", { textContent: `after ${block.previous.slice(0, 16)}…` }),
+            make("code", { textContent: `seal ${block.hash.slice(0, 16)}…` }));
+          if (broken && block.number === broken) item.className = "broken";
+          if (broken && block.number > broken) item.className = "after";
+          return item;
+        }));
+      }
+      function setVerdict(text, kind) { const node = $(".check"); node.textContent = text; node.className = `verdict check ${kind}`; }
+
+      async function verify() {
+        broken = await firstBroken(box.chain, box.lastSeen);
+        draw();
+        if (broken) setVerdict(`Vote ${broken} was changed after it was cast. Its seal no longer matches, so this count can’t be trusted.`, "bad");
+        else setVerdict(`All ${box.chain.length} votes match their seals. Nothing was changed.`, "good");
+      }
+
+      $(".choices").append(...CANDIDATES.map((name) => make("label", { className: "choice" }, make("input", { type: "radio", name: "choice", value: name, required: true }), name)));
+      $(".new").onclick = () => { $(".code").value = newCode(); };
+      $(".verify").onclick = verify;
+      $(".reset").onclick = async () => { await start(); draw(); $(".note").hidden = true; await verify(); };
+      $("form").onsubmit = async (event) => {
+        event.preventDefault();
+        const note = $(".note");
+        note.hidden = false;
+        try {
+          if (await firstBroken(box.chain, box.lastSeen)) throw new Error("The box has been tampered with, so voting is closed. Start over to open a new one.");
+          box.chain = await addVote(box.chain, { code: $(".code").value, choice: new FormData(event.target).get("choice") });
+          box.lastSeen = box.chain.at(-1).hash;
+          save();
+          note.className = "note verdict good";
+          note.textContent = `Vote ${box.chain.length} is in the box. Its seal starts with ${box.lastSeen.slice(0, 8)}.`;
+          event.target.reset();
+          $(".code").value = newCode();
+          await verify();
+        } catch (problem) {
+          note.className = "note verdict bad";
+          note.textContent = problem.message;
         }
+      };
 
-        function generateNewQR() {
-            const qrDiv = document.getElementById('qrcode');
-            qrDiv.innerHTML = '';
-            new QRCode(qrDiv, {
-                text: `https://blockvote.app/register/${Math.random().toString(36).substring(7)}`,
-                width: 200,
-                height: 200
-            });
-        }
-
-        function showRegistration() {
-            document.getElementById('registrationSection').classList.remove('hidden');
-            document.getElementById('registrationSection').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function showLiveResults() {
-            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function castVote(candidateId) {
-            if (!walletConnected) {
-                alert('⚠️ Please connect your wallet first to vote');
-                connectWallet();
-                return;
-            }
-            
-            // Check if already voted (simulate)
-            if (localStorage.getItem('hasVoted')) {
-                alert('❌ You have already voted! Each wallet can only vote once.');
-                return;
-            }
-
-            // Show biometric verification dialog
-            const confirmVote = confirm(`🔐 Biometric Verification Required\n\nPlease verify your identity:\n✓ Face authentication\n✓ Fingerprint scan\n\nProceed to cast vote for candidate ${candidateId}?`);
-            
-            if (confirmVote) {
-                // Simulate blockchain transaction
-                setTimeout(() => {
-                    // Add vote to blockchain state
-                    blockchainState.votes[candidateId - 1]++;
-                    blockchainState.votesCast++;
-                    blockchainState.blockHeight++;
-                    
-                    // Generate fake transaction hash
-                    const txHash = '0x' + Math.random().toString(36).substring(2, 10) + '...' + Math.random().toString(36).substring(2, 6);
-                    
-                    // Generate ZK proof (simulated)
-                    const zkProof = {
-                        proof: Math.random().toString(36).substring(2, 15),
-                        publicSignals: [`election_2024`, `candidate_${candidateId}`]
-                    };
-                    
-                    // Update UI
-                    updateUI();
-                    addAuditLog(`✅ Vote cast for candidate ${candidateId} | TX: ${txHash} | Block: ${blockchainState.blockHeight} | ZK Proof: ${zkProof.proof.substring(0, 10)}...`);
-                    
-                    // Store in local storage
-                    localStorage.setItem('hasVoted', 'true');
-                    localStorage.setItem('voteTx', txHash);
-                    localStorage.setItem('zkProof', JSON.stringify(zkProof));
-                    
-                    // Show success
-                    alert(`🎉 Vote recorded on blockchain!\n\nTransaction Hash: ${txHash}\nBlock: ${blockchainState.blockHeight}\nZK Proof: ${zkProof.proof.substring(0, 20)}...\n\nYour vote is now immutable and verifiable anonymously.`);
-                    
-                    // Animate
-                    showVerificationBadge();
-                }, 1500);
-            }
-        }
-
-        function updateUI() {
-            document.getElementById('totalVoters').innerText = blockchainState.totalVoters;
-            document.getElementById('votedCount').innerText = blockchainState.votesCast;
-            document.getElementById('turnout').innerText = Math.round((blockchainState.votesCast / blockchainState.totalVoters) * 100);
-            document.getElementById('blockHeight').innerText = blockchainState.blockHeight;
-            
-            // Update vote counts
-            document.getElementById('vote1Count').innerText = blockchainState.votes[0];
-            document.getElementById('vote2Count').innerText = blockchainState.votes[1];
-            document.getElementById('vote3Count').innerText = blockchainState.votes[2];
-            
-            // Update bars
-            const total = blockchainState.votes.reduce((a,b) => a+b, 0);
-            document.getElementById('vote1Bar').style.width = total > 0 ? (blockchainState.votes[0]/total * 100) + '%' : '0%';
-            document.getElementById('vote2Bar').style.width = total > 0 ? (blockchainState.votes[1]/total * 100) + '%' : '0%';
-            document.getElementById('vote3Bar').style.width = total > 0 ? (blockchainState.votes[2]/total * 100) + '%' : '0%';
-            
-            // Update winner
-            const maxVotes = Math.max(...blockchainState.votes);
-            const winnerIndex = blockchainState.votes.indexOf(maxVotes);
-            const winners = ['Alice Mwangi', 'Brian Omondi', 'Catherine Njoroge'];
-            document.getElementById('winner').innerText = winners[winnerIndex];
-            document.getElementById('lastBlock').innerText = `#${blockchainState.blockHeight.toLocaleString()}`;
-            
-            // Update chart
-            if (window.resultsChart) {
-                window.resultsChart.data.datasets[0].data = blockchainState.votes;
-                window.resultsChart.update();
-            }
-            
-            // Update latest hash (simulate)
-            document.getElementById('latestHash').innerText = '0x' + Math.random().toString(36).substring(2, 10) + '...' + Math.random().toString(36).substring(2, 6);
-            document.getElementById('merkleRoot').innerText = '0x' + Math.random().toString(36).substring(2, 15);
-        }
-
-        function simulateVote() {
-            const randomCandidate = Math.floor(Math.random() * 3) + 1;
-            blockchainState.votes[randomCandidate - 1]++;
-            blockchainState.votesCast++;
-            updateUI();
-            addAuditLog(`🔄 New vote recorded for candidate ${randomCandidate} | Block: ${blockchainState.blockHeight} | Verified by ZK proof`);
-        }
-
-        function addAuditLog(message) {
-            const logDiv = document.getElementById('auditLog');
-            const timestamp = new Date().toLocaleTimeString();
-            const logEntry = document.createElement('div');
-            logEntry.className = 'text-sm border-l-4 border-purple-500 pl-3 py-1 slide-in';
-            logEntry.innerHTML = `<span class="text-gray-500">[${timestamp}]</span> ${message}`;
-            logDiv.insertBefore(logEntry, logDiv.firstChild);
-            
-            // Keep only last 20 entries
-            while(logDiv.children.length > 20) {
-                logDiv.removeChild(logDiv.lastChild);
-            }
-        }
-
-        function verifyBlockchain() {
-            addAuditLog('🔍 Blockchain verification initiated...');
-            setTimeout(() => {
-                const verified = Math.random() > 0.1;
-                if (verified) {
-                    addAuditLog('✅ Blockchain verification PASSED | All votes immutable | No tampering detected | Merkle root valid');
-                    alert('✅ Blockchain verification complete!\n\n✓ All votes are valid\n✓ No tampering detected\n✓ Merkle root matches\n✓ ZK proofs verified');
-                } else {
-                    addAuditLog('⚠️ Verification inconclusive - re-running consensus check');
-                }
-            }, 1000);
-        }
-
-        function showVerificationBadge() {
-            const badge = document.createElement('div');
-            badge.className = 'fixed bottom-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg animate-pulse-slow';
-            badge.innerHTML = '✓ Vote Verified on Blockchain';
-            document.body.appendChild(badge);
-            setTimeout(() => badge.remove(), 3000);
-        }
-
-        function startTimer() {
-            // Set end time (7 days from now for demo)
-            const endTime = new Date();
-            endTime.setDate(endTime.getDate() + 7);
-            
-            function updateTimer() {
-                const now = new Date();
-                const diff = endTime - now;
-                
-                if (diff <= 0) {
-                    document.getElementById('timer').innerHTML = 'Election Ended';
-                    return;
-                }
-                
-                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((diff % (86400000)) / 3600000);
-                const minutes = Math.floor((diff % 3600000) / 60000);
-                const seconds = Math.floor((diff % 60000) / 1000);
-                
-                document.getElementById('timer').innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
-            }
-            
-            updateTimer();
-            setInterval(updateTimer, 1000);
-        }
-
-        // Check for MetaMask
-        window.addEventListener('load', () => {
-            if (typeof window.ethereum !== 'undefined') {
-                console.log('MetaMask detected');
-            }
-        });
-
-        // Initialize on load
-        init();
-        
-        // Add some initial mock data
-        setTimeout(() => {
-            addAuditLog('🎯 Smart contract events synced | 892 votes verified');
-            addAuditLog('🔐 Zero-knowledge proofs generated for voter anonymity');
-            addAuditLog('📊 Live results streaming from blockchain nodes');
-            addAuditLog('🔗 12 confirmations on latest blocks');
-        }, 1000);
+      try { box = JSON.parse(localStorage.getItem(KEY)); } catch {}
+      if (!box?.chain) await start();
+      $(".code").value = newCode();
+      draw();
+      await verify();
     </script>
-</body>
+  </body>
 </html>

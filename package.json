@@ -1,16 +1,12 @@
 {
-  "name": "blockvote",
-  "version": "1.0.0",
-  "description": "Transparent Blockchain Voting System with Biometric Authentication",
-  "main": "backend/server.js",
+  "name": "kura-safi",
+  "version": "2.0.0",
+  "description": "A ballot box where a changed vote is easy to spot",
   "scripts": {
-    "start": "node backend/server.js",
-    "dev": "nodemon backend/server.js",
-    "compile": "hardhat compile",
-    "deploy": "hardhat run scripts/deploy.js --network localhost",
-    "seed": "node scripts/seed.js",
-    "docker:up": "docker-compose up",
-    "docker:down": "docker-compose down"
+    "start": "python3 -m http.server 8080 --directory frontend",
+    "test": "node --test frontend/",
+    "experiment:backend": "node backend/server.js",
+    "experiment:deploy": "hardhat run scripts/deploy.js --network localhost"
   },
   "dependencies": {
     "express": "^4.18.2",
@@ -27,7 +23,11 @@
     "hardhat": "^2.18.2",
     "@nomicfoundation/hardhat-toolbox": "^3.0.0"
   },
-  "keywords": ["blockchain", "voting", "election", "web3", "biometric"],
-  "author": "BlockVote Team",
-  "license": "MIT"
+  "keywords": [
+    "voting",
+    "hash chain"
+  ],
+  "author": "Bredan Nduko",
+  "license": "MIT",
+  "private": true
 }
