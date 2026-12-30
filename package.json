@@ -4,7 +4,7 @@
   "description": "A ballot box where a changed vote is easy to spot",
   "scripts": {
     "start": "python3 -m http.server 8080 --directory frontend",
-    "test": "node --test frontend/",
+    "test": "node --test frontend/chain.test.mjs",
     "experiment:backend": "node backend/server.js",
     "experiment:deploy": "hardhat run scripts/deploy.js --network localhost"
   },
